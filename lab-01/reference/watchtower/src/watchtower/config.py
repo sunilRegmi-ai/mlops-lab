@@ -1,0 +1,100 @@
+"""Configuration for WatchTower.
+
+This is the only module that reads the process environment. Every other module
+receives a :class:`Settings` instance, so tests can build one without touching
+``os.environ`` and production can be reached by deleting one line from ``.env``.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+#: Prefix for clip metadata objects inside the raw bucket.
+CLIP_PREFIX = "clips/"
+
+_TRUTHY = {"1", "true", "yes", "on"}
+
+
+def load_dotenv(path: str | os.PathLike[str] = ".env") -> None:
+    """Load ``KEY=VALUE`` pairs from *path* without overwriting the environment.
+
+    A deliberately small substitute for python-dotenv: comments, blank lines,
+    optional surrounding quotes, no interpolation, no export keyword.
+    """
+    env_path = Path(path)
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if key.startswith("export "):
+            key = key[len("export ") :].strip()
+        value = value.strip().strip('"').strip("'")
+        os.environ.setdefault(key, value)
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Immutable view of one deployment target."""
+
+    endpoint_url: str | None = "http://localhost:4566"
+    region: str = "us-east-1"
+    access_key_id: str = "test"
+    secret_access_key: str = "test"
+
+    raw_bucket: str = "wt-raw"
+    curated_bucket: str = "wt-curated"
+    models_bucket: str = "wt-models"
+
+    cameras_table: str = "wt-cameras"
+    events_table: str = "wt-events"
+
+    frame_queue: str = "wt-frame-jobs"
+    frame_dlq: str = "wt-frame-dlq"
+
+    log_group: str = "/watchtower/lab1"
+    skip_logs: bool = False
+
+    @classmethod
+    def from_env(cls) -> Settings:
+        """Build settings from the environment, applying lab defaults."""
+        env = os.environ
+        return cls(
+            endpoint_url=env.get("AWS_ENDPOINT_URL") or None,
+            region=env.get("AWS_DEFAULT_REGION") or env.get("AWS_REGION") or "us-east-1",
+            access_key_id=env.get("AWS_ACCESS_KEY_ID", "test"),
+            secret_access_key=env.get("AWS_SECRET_ACCESS_KEY", "test"),
+            raw_bucket=env.get("WT_RAW_BUCKET", "wt-raw"),
+            curated_bucket=env.get("WT_CURATED_BUCKET", "wt-curated"),
+            models_bucket=env.get("WT_MODELS_BUCKET", "wt-models"),
+            cameras_table=env.get("WT_CAMERAS_TABLE", "wt-cameras"),
+            events_table=env.get("WT_EVENTS_TABLE", "wt-events"),
+            frame_queue=env.get("WT_FRAME_QUEUE", "wt-frame-jobs"),
+            frame_dlq=env.get("WT_FRAME_DLQ", "wt-frame-dlq"),
+            log_group=env.get("WT_LOG_GROUP", "/watchtower/lab1"),
+            skip_logs=env.get("WT_SKIP_LOGS", "0").lower() in _TRUTHY,
+        )
+
+    @property
+    def buckets(self) -> tuple[str, str, str]:
+        return (self.raw_bucket, self.curated_bucket, self.models_bucket)
+
+    @property
+    def tables(self) -> tuple[str, str]:
+        return (self.cameras_table, self.events_table)
+
+    def boto_kwargs(self) -> dict[str, str]:
+        """Keyword arguments shared by every boto3 client."""
+        kwargs = {
+            "region_name": self.region,
+            "aws_access_key_id": self.access_key_id,
+            "aws_secret_access_key": self.secret_access_key,
+        }
+        if self.endpoint_url:
+            kwargs["endpoint_url"] = self.endpoint_url
+        return kwargs
