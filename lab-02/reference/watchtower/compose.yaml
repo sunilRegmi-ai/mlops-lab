@@ -1,0 +1,18 @@
+services:
+  floci:
+    image: floci/floci:latest
+    container_name: watchtower-floci
+    ports:
+      - "4566:4566"
+    environment:
+      - DEBUG=0
+      # Keep the emulator's own state across restarts. Delete the volume with
+      # `docker compose down -v` for a genuinely clean machine.
+    volumes:
+      # Optional: only needed for the web console at /_floci/ui.
+      # If your Docker socket lives elsewhere, change the host path or drop this line.
+      - /var/run/docker.sock:/var/run/docker.sock
+      - floci-data:/var/lib/floci
+
+volumes:
+  floci-data:

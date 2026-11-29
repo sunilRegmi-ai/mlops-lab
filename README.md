@@ -6,6 +6,8 @@ single CCTV surveillance platform called **WatchTower**, one chapter at a time, 
 - Lab slides: [`../mlops-ai-systems/labs.html`](../mlops-ai-systems/labs.html)
 - Lab 01 handout: [`lab-01.md`](lab-01.md)
 - Lab 01 reference solution: [`lab-01/reference/watchtower/README.md`](lab-01/reference/watchtower/README.md)
+- Lab 02 tutorial: [`lab-02-tutorial.md`](lab-02-tutorial.md)
+- Lab 02 reference solution: [`lab-02/reference/watchtower/README.md`](lab-02/reference/watchtower/README.md)
 
 ## The scenario
 
@@ -81,8 +83,8 @@ generator, which produces the same directory and label layout.
 
 ## Reference solutions
 
-Each lab ships a complete reference implementation under `labs/lab-XX/reference/`. Lab 01 is
-included here; later labs add theirs as the course runs. It is the expected end state, used for
+Each lab ships a complete reference implementation under `labs/lab-XX/reference/`. Lab 01 and Lab 02
+are included here; later labs add theirs as the course runs. It is the expected end state, used for
 instructor demos and for unblocking groups. It is not a substitute for the lab: the ADR and the
 evidence are still the student's work.
 

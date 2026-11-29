@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Build/rebuild the Lab 02 dataset manifest from curated objects."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from watchtower import (  # noqa: E402
+    DatasetStore,
+    Settings,
+    Storage,
+    build_manifest,
+    list_raw_clips,
+    load_dotenv,
+)
+
+
+def main() -> int:
+    load_dotenv()
+    settings = Settings.from_env()
+    storage = Storage(settings)
+    store = DatasetStore(settings, storage)
+
+    clips = list_raw_clips(settings, storage)
+    frame_keys = store.list_frame_keys()
+    label_keys = store.list_label_keys()
+    camera_ids = sorted({str(c.get("camera_id")) for c in clips if c.get("camera_id")})
+
+    manifest = build_manifest(
+        settings,
+        frame_keys=frame_keys,
+        label_keys=label_keys,
+        camera_ids=camera_ids,
+        clip_count=len(clips),
+        source="synthetic",
+    )
+    key = store.put_manifest(manifest)
+    print(f"manifest: s3://{settings.curated_bucket}/{key}")
+    print(f"manifest: {len(frame_keys)} frames, {len(label_keys)} labels, {len(clips)} clips")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
