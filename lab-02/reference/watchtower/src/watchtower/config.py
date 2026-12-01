@@ -71,6 +71,14 @@ class Settings:
     label_schema_version: int = 1
     allowed_labels: tuple[str, ...] = ("person", "vehicle")
 
+    # Lab 02: RTSP hybrid ingestion
+    source_mode: str = "synthetic"
+    rtsp_sources: str = ""
+    rtsp_transport: str = "tcp"
+    rtsp_clip_seconds: int = 5
+    ffmpeg_bin: str = "ffmpeg"
+    rtsp_output_dir: str = "data/raw/rtsp"
+
     @classmethod
     def from_env(cls) -> Settings:
         """Build settings from the environment, applying lab defaults."""
@@ -80,6 +88,9 @@ class Settings:
             for label in env.get("WT_ALLOWED_LABELS", "person,vehicle").split(",")
             if label.strip()
         )
+        source_mode = (env.get("WT_SOURCE_MODE") or "synthetic").strip().lower()
+        if source_mode not in ("synthetic", "rtsp"):
+            source_mode = "synthetic"
         return cls(
             endpoint_url=env.get("AWS_ENDPOINT_URL") or None,
             region=env.get("AWS_DEFAULT_REGION") or env.get("AWS_REGION") or "us-east-1",
@@ -99,6 +110,12 @@ class Settings:
             sample_frames_per_clip=int(env.get("WT_SAMPLE_FRAMES_PER_CLIP", "3")),
             label_schema_version=int(env.get("WT_LABEL_SCHEMA_VERSION", "1")),
             allowed_labels=allowed or ("person", "vehicle"),
+            source_mode=source_mode,
+            rtsp_sources=env.get("WT_RTSP_SOURCES", ""),
+            rtsp_transport=(env.get("WT_RTSP_TRANSPORT") or "tcp").strip().lower(),
+            rtsp_clip_seconds=int(env.get("WT_RTSP_CLIP_SECONDS", "5")),
+            ffmpeg_bin=env.get("WT_FFMPEG_BIN", "ffmpeg"),
+            rtsp_output_dir=env.get("WT_RTSP_OUTPUT_DIR", "data/raw/rtsp"),
         )
 
     @property

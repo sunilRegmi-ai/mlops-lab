@@ -37,13 +37,17 @@ def main() -> int:
         return 1
 
     result = sample_all_clips(clips, settings, storage)
+    source = settings.source_mode
+    if clips:
+        sources = {str(c.get("source", source)) for c in clips}
+        source = sources.pop() if len(sources) == 1 else "mixed"
     manifest = build_manifest(
         settings,
         frame_keys=result["frame_keys"],
         label_keys=result["label_keys"],
         camera_ids=result["camera_ids"],
         clip_count=result["clip_count"],
-        source="synthetic",
+        source=source,
     )
     manifest_key = store.put_manifest(manifest)
 

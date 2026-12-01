@@ -10,33 +10,35 @@ Lab 02 needs a reproducible data pipeline that turns raw camera clip metadata in
 
 ## Decision
 
-Use a deterministic synthetic scaffold for initial Lab 02:
+Use a **hybrid RTSP adapter + same curated contract**:
 
-1. **Ingest** raw clip metadata from `wt-raw/clips/...`.
-2. **Sample** deterministic tiny PPM frames and JSON labels into `wt-curated/frames/...` and `labels/...`.
-3. **Build manifest** at `wt-curated/datasets/<version>/manifest.json` with counts, classes, provenance.
-4. **Validate** with machine-readable quality report (`evidence/quality-report.json`).
-5. **Verify** Lab 01 + Lab 02 checks in `make verify`.
+1. **Synthetic default (`WT_SOURCE_MODE=synthetic`)**: deterministic seed clips, no ffmpeg/camera required. This remains the CI/grading path.
+2. **RTSP hybrid (`WT_SOURCE_MODE=rtsp`)**: `make capture` uses `ffmpeg` to pull short clips from Raspberry Pi RTSP sources, writes clip metadata JSON to `wt-raw/clips/...`, and preserves local MP4 segments in `WT_RTSP_OUTPUT_DIR`.
+3. **Shared downstream pipeline**: `make ingest` reads raw clip metadata from `wt-raw` regardless of source, samples deterministic curated frames/labels, builds manifest, and writes quality report.
+4. **Manifest/provenance**: manifest records `source` (`synthetic`, `rtsp`, or `mixed`) and provenance; dataset card records license/source details for real footage.
+5. **Verify**: Lab 01 + Lab 02 checks in `make verify`; synthetic mode expects deterministic seed counts, RTSP mode requires at least one captured clip.
 
 ## Options considered
 
 | Option | Pros | Cons | Decision |
 |---|---|---|---|
-| Synthetic deterministic generator | No ffmpeg/OpenCV, reproducible, CI-friendly, fast | Not realistic video frames | **Chosen for scaffold** |
-| Real video subset + ffmpeg/OpenCV | Realistic data path | System deps, licensing/download fragility, harder determinism | Future enhancement behind same manifest contract |
+| Synthetic only | Reproducible, no deps | Unrealistic, no camera path | Kept as default |
+| RTSP only | Realistic | Flaky, network/hardware dependent, hard to grade | Rejected as sole path |
+| **Hybrid RTSP adapter + same contract** | Real camera support, stable downstream contract, deterministic default remains | Requires ffmpeg for RTSP mode, real video decode optional in scaffold | **Chosen** |
 | External dataset tool only (DVC/full platform) | Strong versioning ecosystem | Too heavy for Lab 02 initial setup | Deferred; keep manifest contract compatible |
 
 ## Consequences
 
-- Easy clean-clone verification and deterministic tests.
-- Manifest/provenance contract is ready for Lab 03.
-- Frame content is placeholder; realism/label quality must improve in full Lab 02.
-- Quality checks are schema/count/contract focused; statistical/drift checks come later.
+- Students can use real Raspberry Pi RTSP streams without changing Lab 02 contracts.
+- `make verify` remains deterministic in synthetic mode.
+- RTSP mode requires ffmpeg and reachable camera/network; failures are visible at capture.
+- Scaffold sampling still generates deterministic PPM placeholders from metadata; full frame extraction/decoding can be added later behind same keys.
+- Provenance becomes more important: RTSP URL, capture time, camera ID, clip duration, and local artifact path are recorded.
 
 ## Follow-ups
 
-- Add real/public clip subset ingestion with provenance and license checks.
+- Add real frame extraction from captured MP4 clips (ffmpeg/OpenCV) behind same curated keys.
 - Add train/val/test split and class-balance reporting.
 - Add data drift/statistical quality checks.
 - Add quarantine path for invalid records.
-- Integrate DVC or manifest-signing if needed.
+- Add motion/event-triggered capture and on-device Pi filtering.

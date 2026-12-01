@@ -29,13 +29,17 @@ def main() -> int:
     label_keys = store.list_label_keys()
     camera_ids = sorted({str(c.get("camera_id")) for c in clips if c.get("camera_id")})
 
+    source = settings.source_mode
+    if clips:
+        sources = {str(c.get("source", source)) for c in clips}
+        source = sources.pop() if len(sources) == 1 else "mixed"
     manifest = build_manifest(
         settings,
         frame_keys=frame_keys,
         label_keys=label_keys,
         camera_ids=camera_ids,
         clip_count=len(clips),
-        source="synthetic",
+        source=source,
     )
     key = store.put_manifest(manifest)
     print(f"manifest: s3://{settings.curated_bucket}/{key}")

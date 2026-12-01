@@ -10,7 +10,7 @@ export PYTHONPATH := src
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up wait down bootstrap seed ingest validate manifest verify test lint fmt clean
+.PHONY: help up wait down bootstrap seed capture ingest validate manifest verify test lint fmt clean
 
 help: ## show this help
 	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_.-]+:.*?## / {printf "  \033[1m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -43,6 +43,9 @@ bootstrap: .env ## create resources (idempotent)
 
 seed: .env ## deterministic camera and clip data
 	@$(PY) scripts/seed_cameras.py
+
+capture: .env ## capture RTSP clips/metadata into wt-raw (hybrid mode)
+	@$(PY) scripts/capture_rtsp.py
 
 ingest: .env ## ingest/sample raw clips into curated frames/labels/manifest
 	@$(PY) scripts/ingest_frames.py

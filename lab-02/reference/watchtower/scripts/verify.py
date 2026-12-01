@@ -171,9 +171,15 @@ def check_seed(checks: Checks, storage: Storage, catalog: Catalog, settings: Set
     if len(cameras) != EXPECTED_CAMERAS:
         checks.fail("seed", f"{len(cameras)} cameras, expected {EXPECTED_CAMERAS}")
         return
-    if len(clips) != EXPECTED_CLIPS:
-        checks.fail("seed", f"{len(clips)} clips, expected {EXPECTED_CLIPS}")
-        return
+    expected_clips = 1 if settings.source_mode == "rtsp" else EXPECTED_CLIPS
+    if settings.source_mode == "rtsp":
+        if len(clips) < expected_clips:
+            checks.fail("seed", f"{len(clips)} clips, expected >= {expected_clips} RTSP clips")
+            return
+    else:
+        if len(clips) != EXPECTED_CLIPS:
+            checks.fail("seed", f"{len(clips)} clips, expected {EXPECTED_CLIPS}")
+            return
 
     camera_ids = {camera["camera_id"] for camera in cameras}
     for key in clips:

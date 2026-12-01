@@ -2,9 +2,9 @@
 
 **WatchTower · Chapter 2 · Data Engineering for ML Systems**
 
-This tutorial walks you through the **initial setup** for Lab 02. Lab 02 builds on the Lab 01 platform: you will ingest camera clips/frames, sample and label data, validate quality, and publish a versioned dataset with provenance.
+This tutorial walks you through Lab 02 setup and the **hybrid RTSP ingestion path**. Lab 02 builds on the Lab 01 platform: you ingest camera clips/frames (synthetic seed or real Raspberry Pi RTSP), sample and label data, validate quality, and publish a versioned dataset with provenance.
 
-> **Status:** Lab 02 reference implementation is planned. This tutorial gives you the setup, contracts, folder structure, and first implementation steps so you can start Lab 02 cleanly from a working Lab 01 baseline.
+> **Recommended path:** Use a **hybrid RTSP adapter + same curated contract**. Capture short clips from a Raspberry Pi RTSP stream into `wt-raw`, then run the same Lab 02 sampling, manifest, quality, and verification pipeline. Keep `WT_SOURCE_MODE=synthetic` as the deterministic default for CI/grading.
 
 ---
 
@@ -30,9 +30,10 @@ By the end of Lab 02 setup, you should be able to:
 
 ### Recommended
 
-- `ffmpeg` (if extracting frames from video clips).
+- `ffmpeg` (required for RTSP capture path; optional for synthetic default).
 - `opencv-python` or `Pillow` (if doing image sampling/inspection).
 - `jq` for quick JSON inspection.
+- A Raspberry Pi camera publishing RTSP, e.g. `rtsp://<pi-ip>:8554/cam` (MediaMTX/libcamera-rtsp stack), reachable from your lab host.
 
 ### Verify baseline
 
@@ -56,8 +57,9 @@ Keep the Lab 01 interface stable and extend it:
 ```bash
 make up          # start local cloud
 make bootstrap   # create Lab 01 + Lab 02 resources (idempotent)
-make seed        # seed cameras/clips + Lab 02 sample data
-make ingest      # ingest/sample raw clips into curated artifacts
+make seed        # seed cameras; synthetic clips in default mode
+make capture     # RTSP mode only: capture clips/metadata into wt-raw
+make ingest      # sample raw clips into curated frames/labels/manifest
 make validate    # run data quality checks
 make verify      # Lab 01 checks + Lab 02 dataset/provenance checks
 make down        # tear down resources and emulator
@@ -154,12 +156,19 @@ Extend `.env.example` and `Settings` carefully. Do not break Lab 01 keys.
 
 ```env
 # Lab 02
-WT_CURATED_PREFIX=datasets/
 WT_DATASET_VERSION=v1
-WT_SAMPLE_FPS=1
+WT_CURATED_PREFIX=datasets/
+WT_SAMPLE_FRAMES_PER_CLIP=3
 WT_LABEL_SCHEMA_VERSION=1
-WT_QUALITY_REPORT_KEY=reports/lab-02/quality-report.json
-WT_DATASET_MANIFEST_KEY=datasets/v1/manifest.json
+WT_ALLOWED_LABELS=person,vehicle
+
+# Hybrid RTSP ingestion (optional)
+WT_SOURCE_MODE=synthetic          # synthetic|rtsp
+WT_RTSP_SOURCES=cam-lb-01=rtsp://pi-lb.local:8554/cam;cam-ent-01=rtsp://pi-ent.local:8554/cam
+WT_RTSP_TRANSPORT=tcp
+WT_RTSP_CLIP_SECONDS=5
+WT_FFMPEG_BIN=ffmpeg
+WT_RTSP_OUTPUT_DIR=data/raw/rtsp
 ```
 
 ### Config rule
@@ -170,38 +179,69 @@ Only `src/watchtower/config.py` should read environment variables. All new modul
 
 ## 7. Data strategy
 
-### Option A — Public/approved dataset (preferred for realism)
+### Option A — Hybrid RTSP adapter (recommended)
 
-Use a small subset of approved surveillance footage/frames and record provenance:
+Use a Raspberry Pi camera as a real RTSP source, but keep the downstream dataset contract identical to synthetic mode.
 
-- Source name and URL
-- License/terms
-- Download date
-- Subset selection rule
-- Transformations/sampling applied
+1. **Publish RTSP on Raspberry Pi** (example using MediaMTX/libcamera):
+   ```bash
+   # On Raspberry Pi (example)
+   libcamera-vid -t 0 --inline -o - | ffmpeg -i - -c copy -f rtsp rtsp://0.0.0.0:8554/cam
+   ```
+2. **Configure WatchTower** in `.env`:
+   ```env
+   WT_SOURCE_MODE=rtsp
+   WT_RTSP_SOURCES=cam-lb-01=rtsp://<pi-ip>:8554/cam
+   WT_RTSP_TRANSPORT=tcp
+   WT_RTSP_CLIP_SECONDS=5
+   ```
+3. **Capture raw clips/metadata**:
+   ```bash
+   make capture
+   ```
+   This writes clip metadata JSON to `s3://wt-raw/clips/<camera_id>/<clip_id>.json` and keeps local MP4 segments in `WT_RTSP_OUTPUT_DIR`.
+4. **Run the same pipeline**:
+   ```bash
+   make ingest
+   make validate
+   make verify
+   ```
 
-Store provenance in `docs/dataset-card.md` and in the dataset manifest.
+**Raw RTSP clip metadata contract** (same contract shape, real source):
+```json
+{
+  "clip_id": "cam-lb-01-20260302T071400Z-001",
+  "camera_id": "cam-lb-01",
+  "captured_at": "2026-03-02T07:14:00+00:00",
+  "duration_seconds": 5,
+  "encoding": "h264",
+  "source": "rtsp",
+  "rtsp_url": "rtsp://<pi-ip>:8554/cam",
+  "local_path": "data/raw/rtsp/cam-lb-01/cam-lb-01-20260302T071400Z-001.mp4"
+}
+```
 
-### Option B — Synthetic generator (preferred for reproducibility)
+### Option B — Synthetic generator (default for reproducibility/CI)
 
-Generate simple frames/clips with deterministic metadata. For setup, synthetic data is enough to validate the pipeline:
+Generate deterministic clip metadata and curated artifacts. This is the default `make seed` + `make ingest` path and should remain green for grading.
 
-- camera id, timestamp, site, day/night flag
-- placeholder frame/image with text overlay or simple shapes
-- deterministic labels (e.g., `person`, `vehicle`, `none`)
+### Option C — Public/approved dataset
 
-The synthetic generator should produce the same layout and manifest shape as real data.
+Use a small approved dataset subset and record provenance/license in `docs/dataset-card.md` and the manifest.
 
 ### Recommended local layout
 
 ```text
 data/raw/
-  cam-lb-01/clip-001.mp4
-  cam-lb-01/clip-001.json
-data/curated/
-  frames/cam-lb-01/2026-11-23T10-00-00Z_0001.jpg
-  labels/cam-lb-01/2026-11-23T10-00-00Z_0001.json
+  rtsp/
+    cam-lb-01/cam-lb-01-20260302T071400Z-001.mp4   # local capture (gitignored)
+wt-raw (S3)
+  clips/cam-lb-01/cam-lb-01-20260302T071400Z-001.json
+wt-curated (S3)
+  frames/cam-lb-01/cam-lb-01-..._frame_001.ppm
+  labels/cam-lb-01/cam-lb-01-..._frame_001.json
   datasets/v1/manifest.json
+  datasets/v1/quality-report.json
 ```
 
 ---
@@ -243,15 +283,39 @@ Define a clip/frame job payload. Example:
   "clip_key": "clips/cam-lb-01/clip-001.json",
   "captured_at": "2026-11-23T10:00:00+00:00",
   "site": "loading-bay",
-  "source": "synthetic"
+  "source": "synthetic|rtsp"
 }
 ```
 
 Rules:
 
 - timestamps are ISO-8601 UTC with explicit offset
-- IDs are deterministic in seed mode
+- IDs are deterministic in seed mode; RTSP captures use capture timestamp + camera ID
 - payloads are JSON-serializable and versionable
+- raw clip metadata includes provenance (`source`, optional `rtsp_url`, `local_path`, `duration_seconds`)
+
+### Step 3b — Capture from Raspberry Pi RTSP (hybrid mode)
+
+If using a real Raspberry Pi camera, set RTSP config and capture before ingestion:
+
+```bash
+# .env
+WT_SOURCE_MODE=rtsp
+WT_RTSP_SOURCES=cam-lb-01=rtsp://<pi-ip>:8554/cam
+WT_RTSP_TRANSPORT=tcp
+WT_RTSP_CLIP_SECONDS=5
+
+make seed      # seeds camera catalog; skips synthetic clips in rtsp mode
+make capture   # ffmpeg captures clip + writes metadata to wt-raw
+make ingest
+```
+
+**What capture does:**
+
+- Runs `ffmpeg` with `-rtsp_transport tcp -i <url> -t <seconds> -c copy`.
+- Saves local MP4 segment to `WT_RTSP_OUTPUT_DIR` (gitignored).
+- Writes clip metadata JSON to `s3://wt-raw/clips/<camera>/<clip_id>.json`.
+- Preserves the same downstream contract: `make ingest` reads raw clip metadata regardless of source.
 
 ### Step 4 — Implement sampling
 
@@ -356,6 +420,9 @@ Create/update:
 ## 9. Suggested Make targets
 
 ```make
+capture: .env ## capture RTSP clips/metadata into wt-raw (hybrid mode)
+	@$(PY) scripts/capture_rtsp.py
+
 ingest: .env ## ingest/sample raw data into curated artifacts
 	@$(PY) scripts/ingest_frames.py
 
@@ -380,7 +447,8 @@ Update `verify` to run Lab 01 + Lab 02 checks, or split as `verify-lab01` and `v
 - [ ] Provenance/license recorded in dataset card.
 - [ ] No restricted/raw large data committed to Git.
 - [ ] `docs/adr/0002-data-pipeline.md` records trade-offs.
-- [ ] `make down && make up && make bootstrap && make seed && make verify` passes.
+- [ ] Synthetic default passes: `make down && make up && make bootstrap && make seed && make ingest && make validate && make verify`.
+- [ ] RTSP hybrid (if used): `WT_SOURCE_MODE=rtsp make seed && make capture && make ingest && make validate && make verify` passes with real camera metadata.
 
 ---
 
@@ -394,6 +462,8 @@ Update `verify` to run Lab 01 + Lab 02 checks, or split as `verify-lab01` and `v
 | Committing large/raw data | Repo bloat/licensing risk | Gitignore data; store in S3/local temp; commit manifest/card |
 | No quality gate | Bad data silently flows to Lab 03 | Add schema/count/class/timestamp checks |
 | Parsing images in storage adapter | Breaks thin-adapter design | Keep bytes/keys in storage; parse in ingestion/sampling modules |
+| RTSP capture flaky/network-dependent | Lab fails due to camera/network, not data logic | Keep synthetic default for verify; isolate capture as `make capture`; record retries/errors and provenance |
+| Committing raw RTSP footage | Privacy/licensing/repo bloat risk | Keep `data/raw/rtsp/` gitignored; store metadata/manifest; document retention/consent in dataset card |
 
 ---
 

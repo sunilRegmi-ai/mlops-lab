@@ -14,6 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from watchtower import CLIP_PREFIX, Catalog, Settings, Storage, load_dotenv  # noqa: E402
+from watchtower.rtsp import parse_rtsp_sources  # noqa: E402
 
 CAMERAS = [
     {
@@ -111,9 +112,23 @@ def main() -> int:
         print("       run 'make bootstrap' first", file=sys.stderr)
         return 1
 
+    rtsp_by_camera = {s["camera_id"]: s["rtsp_url"] for s in parse_rtsp_sources(settings.rtsp_sources)}
+    cameras = []
     for camera in CAMERAS:
+        record = dict(camera)
+        if record["camera_id"] in rtsp_by_camera:
+            record["rtsp_url"] = rtsp_by_camera[record["camera_id"]]
+            record["source_mode"] = settings.source_mode
+        cameras.append(record)
+    for camera in cameras:
         catalog.put_camera(camera)
-    print(f"seed: {len(CAMERAS)} cameras -> {settings.cameras_table}")
+    print(f"seed: {len(cameras)} cameras -> {settings.cameras_table}")
+
+    if settings.source_mode == "rtsp":
+        print("seed: WT_SOURCE_MODE=rtsp; skipping synthetic clip seed")
+        print("seed: run 'make capture' to capture RTSP clips into wt-raw")
+        print("seed: complete (camera catalog seeded, RTSP capture required)")
+        return 0
 
     for clip in CLIPS:
         body = json.dumps(clip, indent=2, sort_keys=True).encode("utf-8")

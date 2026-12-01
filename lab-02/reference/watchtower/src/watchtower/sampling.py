@@ -53,11 +53,12 @@ def sample_clip(
         fk = frame_key(camera_id, clip_id, idx)
         lk = label_key(camera_id, clip_id, idx)
         frame_bytes = _PPM_BY_CLASS.get(label_class, _PPM_BY_CLASS["none"])
+        clip_source = str(clip.get("source", settings.source_mode))
         storage.put_bytes(
             settings.curated_bucket,
             fk,
             frame_bytes,
-            metadata={"camera-id": camera_id, "clip-id": clip_id, "source": "synthetic"},
+            metadata={"camera-id": camera_id, "clip-id": clip_id, "source": clip_source},
         )
         label_record = {
             "frame_key": fk,
@@ -66,14 +67,14 @@ def sample_clip(
             "frame_index": idx,
             "captured_at": captured_at,
             "labels": [{"class": label_class, "bbox": [0, 0, 1, 1]}],
-            "label_source": "synthetic",
+            "label_source": "synthetic" if clip_source == "synthetic" else "derived",
             "label_schema_version": settings.label_schema_version,
         }
         storage.put_bytes(
             settings.curated_bucket,
             lk,
             json.dumps(label_record, indent=2, sort_keys=True).encode("utf-8"),
-            metadata={"camera-id": camera_id, "clip-id": clip_id, "source": "synthetic"},
+            metadata={"camera-id": camera_id, "clip-id": clip_id, "source": clip_source},
         )
         frame_keys.append(fk)
         label_keys.append(lk)
