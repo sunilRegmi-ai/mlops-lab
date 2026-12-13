@@ -1,0 +1,135 @@
+{
+  "backend": "baseline",
+  "dataset_version": "v1",
+  "gate": {
+    "errors": [],
+    "status": "pass",
+    "thresholds": {
+      "min_map50": 0.5,
+      "min_slice_recall": 0.5
+    },
+    "warnings": []
+  },
+  "metrics": {
+    "test": {
+      "accuracy": 1.0,
+      "macro_recall": 1.0,
+      "num_examples": 6,
+      "per_camera": {
+        "cam-lb-01": {
+          "correct": 3,
+          "recall_proxy": 1.0,
+          "total": 3
+        },
+        "cam-park-01": {
+          "correct": 3,
+          "recall_proxy": 1.0,
+          "total": 3
+        }
+      },
+      "per_class": {
+        "person": {
+          "correct": 3,
+          "recall_proxy": 1.0,
+          "total": 3
+        },
+        "vehicle": {
+          "correct": 3,
+          "recall_proxy": 1.0,
+          "total": 3
+        }
+      },
+      "per_day_night": {
+        "day": {
+          "correct": 3,
+          "recall_proxy": 1.0,
+          "total": 3
+        },
+        "night": {
+          "correct": 3,
+          "recall_proxy": 1.0,
+          "total": 3
+        }
+      },
+      "split": "test"
+    },
+    "train": {
+      "accuracy": 1.0,
+      "macro_recall": 1.0,
+      "num_examples": 6,
+      "per_camera": {
+        "cam-ent-01": {
+          "correct": 3,
+          "recall_proxy": 1.0,
+          "total": 3
+        },
+        "cam-lb-01": {
+          "correct": 3,
+          "recall_proxy": 1.0,
+          "total": 3
+        }
+      },
+      "per_class": {
+        "person": {
+          "correct": 2,
+          "recall_proxy": 1.0,
+          "total": 2
+        },
+        "vehicle": {
+          "correct": 4,
+          "recall_proxy": 1.0,
+          "total": 4
+        }
+      },
+      "per_day_night": {
+        "day": {
+          "correct": 3,
+          "recall_proxy": 1.0,
+          "total": 3
+        },
+        "night": {
+          "correct": 3,
+          "recall_proxy": 1.0,
+          "total": 3
+        }
+      },
+      "split": "train"
+    },
+    "val": {
+      "accuracy": 1.0,
+      "macro_recall": 1.0,
+      "num_examples": 3,
+      "per_camera": {
+        "cam-ent-01": {
+          "correct": 3,
+          "recall_proxy": 1.0,
+          "total": 3
+        }
+      },
+      "per_class": {
+        "person": {
+          "correct": 2,
+          "recall_proxy": 1.0,
+          "total": 2
+        },
+        "vehicle": {
+          "correct": 1,
+          "recall_proxy": 1.0,
+          "total": 1
+        }
+      },
+      "per_day_night": {
+        "day": {
+          "correct": 3,
+          "recall_proxy": 1.0,
+          "total": 3
+        }
+      },
+      "split": "val"
+    }
+  },
+  "model_name": "watchtower-detector",
+  "model_version": "v1",
+  "run_id": "local-watchtower-detector-v1",
+  "split_hash": "sha256:f6f594644962b6918278ed1763db4c1faec3d3df4dc080d2081a0eacc6bf1516"
+}

@@ -1,0 +1,29 @@
+{
+  "model_card": "models/watchtower-detector-v1/model-card.json",
+  "production": {
+    "artifact_key": "watchtower-detector/v1/model.json",
+    "dataset_version": "v1",
+    "dvc_lock_hash": null,
+    "metrics_key": "watchtower-detector/v1/metrics.json",
+    "model_card_key": "watchtower-detector/v1/model-card.json",
+    "model_hash": "sha256:b25f42df5d568f0932b6515ee9f9e831323328f2a58e55b864808925e416e0a4",
+    "promoted_at": "2026-12-13T16:29:55+00:00",
+    "registered_at": "2026-12-13T16:29:55+00:00",
+    "run_id": "local-watchtower-detector-v1",
+    "status": "production",
+    "version": "v1"
+  },
+  "registered": {
+    "artifact_key": "watchtower-detector/v1/model.json",
+    "dataset_version": "v1",
+    "dvc_lock_hash": null,
+    "metrics_key": "watchtower-detector/v1/metrics.json",
+    "model_card_key": "watchtower-detector/v1/model-card.json",
+    "model_hash": "sha256:b25f42df5d568f0932b6515ee9f9e831323328f2a58e55b864808925e416e0a4",
+    "registered_at": "2026-12-13T16:29:55+00:00",
+    "run_id": "local-watchtower-detector-v1",
+    "status": "candidate",
+    "version": "v1"
+  },
+  "registry_key": "registry/watchtower-detector.json"
+}

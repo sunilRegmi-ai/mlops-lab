@@ -1,0 +1,53 @@
+{
+  "assignments": [
+    {
+      "camera_id": "cam-ent-01",
+      "captured_at": "2026-03-02T08:02:15+00:00",
+      "clip_id": "clip-0003",
+      "day_night": "day",
+      "split": "val"
+    },
+    {
+      "camera_id": "cam-ent-01",
+      "captured_at": "2026-03-02T18:41:05+00:00",
+      "clip_id": "clip-0004",
+      "day_night": "night",
+      "split": "train"
+    },
+    {
+      "camera_id": "cam-lb-01",
+      "captured_at": "2026-03-02T07:14:00+00:00",
+      "clip_id": "clip-0001",
+      "day_night": "day",
+      "split": "train"
+    },
+    {
+      "camera_id": "cam-lb-01",
+      "captured_at": "2026-03-02T07:16:30+00:00",
+      "clip_id": "clip-0002",
+      "day_night": "day",
+      "split": "test"
+    },
+    {
+      "camera_id": "cam-park-01",
+      "captured_at": "2026-03-02T23:07:45+00:00",
+      "clip_id": "clip-0005",
+      "day_night": "night",
+      "split": "test"
+    }
+  ],
+  "content_hash": "sha256:f6f594644962b6918278ed1763db4c1faec3d3df4dc080d2081a0eacc6bf1516",
+  "counts": {
+    "test": 2,
+    "train": 2,
+    "val": 1
+  },
+  "dataset_version": "v1",
+  "num_clips": 5,
+  "ratios": {
+    "test": 0.2,
+    "train": 0.6,
+    "val": 0.2
+  },
+  "seed": 42
+}

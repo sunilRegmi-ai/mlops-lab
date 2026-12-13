@@ -1,0 +1,11 @@
+{
+  "dataset_version": "v1",
+  "errors": [],
+  "manifest_key": "datasets/v1/manifest.json",
+  "num_frames": 15,
+  "num_label_files": 15,
+  "num_label_records": 15,
+  "quality_report_key": "datasets/v1/quality-report.json",
+  "status": "pass",
+  "warnings": []
+}
