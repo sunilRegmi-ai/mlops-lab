@@ -2,7 +2,7 @@
 
 **WatchTower · Chapter 3 · Model Development, Evaluation and Management**
 
-This tutorial builds Lab 03 on top of the Lab 02 dataset factory. You will create deterministic train/val/test splits, train a tracked model, evaluate it with slice metrics, register/promote it, and version the data/model artifacts with **DVC** using an S3-compatible remote (Floci by default; MinIO optional) for DVC storage.
+This tutorial builds Lab 03 on top of the Lab 02 dataset factory. You will create deterministic train/val/test splits, run a **reproducible DVC pipeline** (`train` → `evaluate`), register/promote the model, and version the dataset inputs and pipeline outputs with DVC using an S3-compatible remote (Floci).
 
 > **Docker-based only:** all commands run through Docker Compose (`make ...`). You do not need a local Python venv, DVC, or MLflow installation.
 
@@ -16,7 +16,7 @@ By the end of Lab 03 you can:
 2. Train a model with reproducible parameters and log the run to MLflow.
 3. Evaluate overall and slice metrics (day/night, camera, class) and apply a promotion gate.
 4. Register a model artifact with provenance (dataset version, run ID, hashes, DVC lock hash).
-5. Use DVC + S3 remote to version datasets/models and restore them by hash.
+5. Use `dvc repro` to reproduce training/evaluation and `dvc push`/`dvc pull` to restore artifacts by hash.
 
 ---
 
@@ -41,9 +41,8 @@ make ingest
 make validate
 make dvc-init
 make split
-make train
-make evaluate
 make dvc-add
+make dvc-repro
 make dvc-push
 make register
 make verify
@@ -60,7 +59,7 @@ Final gate: `make verify` exits 0 and prints `PASS lab-03`.
 |---|---|---|
 | Floci (`:4566`) | AWS emulator (S3/SQS/DynamoDB/Logs) | runtime buckets/tables/queues |
 | Floci S3 (`:4566`) | DVC remote (S3-compatible) | content-addressed data/model blobs (`wt-dvc`) |
-| DVC | dataset/model lineage | `.dvc` files + `dvc.lock` hashes |
+| DVC | dataset/model lineage + pipeline | `.dvc` pointers, `dvc.yaml`, `dvc.lock` |
 | MLflow | experiment tracking | params/metrics/artifacts in `mlruns/` |
 | Baseline trainer | deterministic CPU model | `models/<name>-<version>/model.json` |
 | Registry | promotion record in `wt-models` | version, hash, run ID, DVC hash |
@@ -133,7 +132,11 @@ docker compose run --rm app python -c "import json; d=json.load(open('data/datas
 
 ---
 
-## 8. Train (tracked)
+## 8. Train (pipeline stage 1)
+
+The `train` stage in `dvc.yaml` runs `scripts/train_model.py` from the versioned
+`data/datasets/v1/splits.json`. Run the whole pipeline in Step 10, or run just this stage
+for debugging:
 
 ```bash
 make train
@@ -155,7 +158,9 @@ WT_TRAIN_BACKEND=ultralytics make train
 
 ---
 
-## 9. Evaluate and gate
+## 9. Evaluate and gate (pipeline stage 2)
+
+The `evaluate` stage scores the model on all three splits and applies the promotion gate.
 
 ```bash
 make evaluate
@@ -170,26 +175,46 @@ The report includes overall + slice metrics (`per_day_night`, `per_camera`, `per
 
 ---
 
-## 10. Version with DVC and push
+## 10. Reproduce the pipeline with DVC
+
+Version the dataset inputs, then let DVC run the stages and record hashes:
 
 ```bash
-make dvc-add
-make dvc-push
+make dvc-add     # manifest.json + splits.json -> .dvc pointers
+make dvc-repro   # runs train -> evaluate, writes dvc.lock
+make dvc-push    # inputs + stage outputs -> s3://wt-dvc
 ```
 
-This tracks:
-- `data/datasets/v1/manifest.json`
-- `data/datasets/v1/splits.json`
-- `models/watchtower-detector-v1/model.json`
+The pipeline is defined in `dvc.yaml`:
+
+```text
+data/datasets/v1/{manifest,splits}.json     (DVC-tracked inputs)
+  ├── train     -> models/.../model.json, evidence/train.json
+  └── evaluate  -> evidence/evaluation.json, evidence/metrics.json,
+                   models/.../metrics.json
+```
+
+What to observe:
+
+1. The first `make dvc-repro` executes both stages and creates `dvc.lock`.
+2. A second `make dvc-repro` reports that the pipeline is up to date (no work).
+3. Change `split.seed` in `params.yaml` and run `make dvc-repro` again: the affected
+   stages re-run because the parameter is part of the stage definition.
+4. `rm -f models/watchtower-detector-v1/model.json && make dvc-pull` restores the model
+   from the DVC remote.
 
 Check:
 
 ```bash
 docker compose run --rm app dvc status -c
-docker compose run --rm app ls -la data/datasets/v1/*.dvc models/watchtower-detector-v1/*.dvc dvc.lock
+docker compose run --rm app cat dvc.lock
 ```
 
-`dvc.lock` is the hash-pinned lineage record. The registry stores its hash.
+`dvc.lock` is the hash-pinned lineage record and is committed. The registry stores its
+SHA-256 as `dvc_lock_hash`.
+
+> `split` is deliberately not a DVC stage: it reads raw clips from S3 and rewrites the
+> manifest, so it is the dataset-factory boundary that produces the versioned inputs.
 
 ---
 
@@ -224,7 +249,7 @@ Expected:
 [ok] lab03    model ...
 [ok] lab03    evaluation passed ...
 [ok] lab03    registry production -> v1 hash ok
-[ok] dvc      initialized, remote configured, lock present (wt-dvc)
+[ok] dvc      pipeline lock present, data/model cached (wt-dvc)
 PASS lab-03
 ```
 
@@ -238,18 +263,20 @@ make pipeline
 make verify
 ```
 
-`pipeline` runs: split -> train -> evaluate -> dvc-add -> dvc-push -> register.
+`pipeline` runs: split -> dvc-add -> dvc-repro -> dvc-push -> register.
 
 ---
 
 ## 14. Acceptance checklist
 
-- [ ] `make up` starts Floci + MinIO + app (docker only).
+- [ ] `make up` starts Floci + app (docker only).
 - [ ] Lab 02 dataset exists (manifest + frames + labels).
 - [ ] `make split` creates deterministic clip-level splits with content hash.
-- [ ] `make train` logs an MLflow run and writes model artifact.
+- [ ] `make dvc-repro` runs the `train` and `evaluate` stages and writes `dvc.lock`.
+- [ ] A second `make dvc-repro` reports the pipeline is up to date.
+- [ ] Changing `split.seed` in `params.yaml` re-runs the affected stages.
+- [ ] `make dvc-push` versions inputs/outputs to Floci; `make dvc-pull` restores them.
 - [ ] `make evaluate` produces slice metrics and a pass/fail gate.
-- [ ] `make dvc-add && make dvc-push` versions artifacts to MinIO.
 - [ ] `make register` promotes only gated models and records hashes/run ID.
 - [ ] `make verify` prints `PASS lab-03`.
 - [ ] `make down` cleans up.
@@ -261,12 +288,14 @@ make verify
 | Pitfall | Fix |
 |---|---|
 | Running python locally | Use `make ...` (docker-based). |
-| DVC remote not reachable | Check `make up` started MinIO; run `make dvc-init`. |
+| DVC remote not reachable | `make up` starts Floci; run `make dvc-init`. |
+| `dvc repro` says a `.dvc` output is already tracked | Remove stale `models/*/*.dvc`; the model is a pipeline output now (`make dvc-add` cleans these). |
+| `dvc repro` skips a change you made in `.env` | Pipeline parameters live in `params.yaml`; edit there, or run `make train`/`make evaluate` manually. |
 | Missing splits/manifest | Run `make ingest` then `make split`. |
 | Gate fails | Inspect `evidence/evaluation.json`; adjust data/thresholds/backend. |
 | Frame-level split leakage | Keep splits clip-level (`splits.py`). |
 | "v1" points to different bytes | Use DVC lock hash + model hash in registry; don't trust name alone. |
-| Big files in Git | Keep DVC cache/data/models ignored; push blobs to MinIO. |
+| Big files in Git | Keep DVC cache/data/models ignored; push blobs to Floci (`wt-dvc`). |
 
 ---
 

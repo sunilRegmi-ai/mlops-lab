@@ -32,10 +32,12 @@ def main() -> int:
         return 1
     model = load_model_local(model_path)
 
-    splits = split_store.get()
-    if splits is None:
-        local = Path("data/datasets") / settings.dataset_version / "splits.json"
-        splits = json.loads(local.read_text(encoding="utf-8")) if local.exists() else None
+    # Prefer the DVC-versioned local inputs, then fall back to the curated bucket.
+    local_splits = Path("data/datasets") / settings.dataset_version / "splits.json"
+    if local_splits.exists():
+        splits = json.loads(local_splits.read_text(encoding="utf-8"))
+    else:
+        splits = split_store.get()
     if splits is None:
         print("error: splits not found; run make split", file=sys.stderr)
         return 1

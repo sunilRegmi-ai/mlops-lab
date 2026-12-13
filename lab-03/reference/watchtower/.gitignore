@@ -12,4 +12,7 @@ data/raw/rtsp/
 data/curated/
 models/
 evidence/*.tmp
+# Run artifacts produced by the DVC pipeline; restored with `make dvc-pull`.
+evidence/train.json
+evidence/evaluation.json
 .DS_Store

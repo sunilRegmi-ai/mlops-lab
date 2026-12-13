@@ -12,10 +12,19 @@ also needs a clear, teachable answer to "how is the dataset/model versioned?"
 
 ## Decision
 
-1. **DVC for data/model lineage, MinIO as the DVC remote.**
-   - DVC tracks `data/datasets/v1/manifest.json`, `data/datasets/v1/splits.json`, and the trained model artifact.
-   - MinIO (`s3://wt-dvc`) stores DVC content-addressed objects. Floci remains the application AWS emulator.
-   - `dvc.lock` pins hashes; the model registry stores the DVC lock hash.
+1. **DVC for data/model lineage, Floci as the DVC remote.**
+   - DVC tracks the versioned dataset inputs: `data/datasets/v1/manifest.json` and
+     `data/datasets/v1/splits.json` (via `.dvc` pointers).
+   - `dvc.yaml` defines a two-stage pipeline: `train` → `evaluate`. Stage outputs
+     (`models/.../model.json`, `evidence/train.json`, `evidence/evaluation.json`,
+     `evidence/metrics.json`) are reproduced by `dvc repro` and cached.
+   - `dvc.lock` pins the hashes of all dependencies, parameters and outputs; it is
+     committed. The model registry stores its SHA-256 as `dvc_lock_hash`.
+   - The remote is `s3://wt-dvc` on the same Floci endpoint as the application
+     (`DVC_ENDPOINT_URL`), so one emulator serves both runtime state and lineage blobs.
+   - `split` is intentionally outside the pipeline: it reads raw clips from S3 and
+     rewrites the manifest, making it the dataset-factory boundary that produces the
+     versioned inputs rather than a reproducible stage.
 
 2. **MLflow for experiment tracking.**
    - File-based tracking URI (`./mlruns`) for local/docker runs.
@@ -36,7 +45,13 @@ also needs a clear, teachable answer to "how is the dataset/model versioned?"
 
 ## Consequences
 
-- Reproducibility is demonstrable: `dvc pull` + registry hash verifies the promoted artifact.
+- Reproducibility is demonstrable: `dvc repro` is a no-op when nothing changed, re-runs
+  only affected stages when a parameter/dependency changes, and `dvc pull` restores the
+  promoted artifact by hash.
 - Baseline keeps `make verify` green without GPU; ultralytics proves the real training path.
-- Two S3 endpoints (Floci + MinIO) add small cognitive load but separate runtime state from lineage storage.
-- The synthetic 1x1 PPM dataset means baseline metrics are not a proxy for real detector quality.
+- One S3 endpoint (Floci) keeps the lab small: `wt-raw`/`wt-curated`/`wt-models` hold
+  runtime state and `wt-dvc` holds content-addressed lineage blobs.
+- Parameter changes must go through `params.yaml` for `dvc repro` to see them; `make
+  train`/`make evaluate` still read `.env` for manual runs.
+- The synthetic 1x1 PPM dataset means baseline metrics are not a proxy for real detector
+  quality.

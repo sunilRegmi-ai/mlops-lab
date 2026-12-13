@@ -349,24 +349,25 @@ def check_dvc(checks: Checks, settings: Settings) -> None:
         return
     text = config.read_text(encoding="utf-8")
     if "endpointurl" not in text or settings.dvc_bucket not in text:
-        checks.fail("dvc", "DVC remote not configured for MinIO bucket")
+        checks.fail("dvc", f"DVC remote not configured for {settings.dvc_bucket}")
         return
-    # tracked files
+    # versioned inputs (.dvc pointers) plus the reproduced pipeline lock
     expected = [
         Path(f"data/datasets/{settings.dataset_version}/manifest.json.dvc"),
         Path(f"data/datasets/{settings.dataset_version}/splits.json.dvc"),
-        Path(f"models/{settings.model_name}-{settings.model_version}/model.json.dvc"),
+        Path("dvc.yaml"),
+        Path("dvc.lock"),
     ]
     missing = [str(p) for p in expected if not p.exists()]
     if missing:
-        checks.fail("dvc", f"missing .dvc tracking files: {missing[:2]}")
+        checks.fail("dvc", f"missing DVC files: {missing[:2]}")
         return
     # status
     res = _run(["dvc", "status", "-c"])
     if res.returncode != 0:
         checks.fail("dvc", f"dvc status -c failed: {(res.stdout + res.stderr).strip()[:200]}")
         return
-    checks.ok("dvc", f"initialized, remote configured, artifacts tracked ({settings.dvc_bucket})")
+    checks.ok("dvc", f"pipeline lock present, data/model cached ({settings.dvc_bucket})")
 
 
 def main() -> int:

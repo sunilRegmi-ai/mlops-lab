@@ -20,9 +20,13 @@
 - Gate: minimum accuracy/macro-recall threshold and per-slice recall floor (configurable).
 
 ## Lineage / reproducibility
-- DVC tracks manifest/splits/model artifact; DVC remote is MinIO (`s3://wt-dvc`).
+- DVC versions the dataset inputs (`manifest.json`, `splits.json`); the DVC remote is
+  `s3://wt-dvc` on the Floci endpoint.
+- `dvc.yaml` reproduces `train` → `evaluate`; `dvc.lock` pins dependency, parameter and
+  output hashes and is committed.
 - MLflow run records params, metrics, and artifacts.
-- Registry stores `model_hash`, `dvc_lock_hash`, `run_id`, and `dataset_version`.
+- Registry stores `model_hash`, `dvc_lock_hash` (SHA-256 of `dvc.lock`), `run_id`, and
+  `dataset_version`.
 
 ## Limitations
 - Baseline backend is for deterministic local verification, not production detection quality.
