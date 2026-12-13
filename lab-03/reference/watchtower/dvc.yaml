@@ -1,0 +1,69 @@
+# DVC pipeline for Lab 03.
+#
+# The dataset factory (`make split`) publishes the versioned manifest and splits;
+# DVC pins those inputs and reproduces everything downstream of them:
+#
+#   make split -> dvc add (inputs) -> dvc repro (train -> evaluate) -> dvc push
+#
+# Parameter references below are interpolated from params.yaml, and the stage
+# commands export them as the WT_* variables that watchtower.config reads, so a
+# params change invalidates the stage that uses it.
+stages:
+  train:
+    desc: Train the detector from the versioned dataset inputs.
+    cmd: >-
+      WT_DATASET_VERSION=${dataset.version}
+      WT_TRAIN_BACKEND=${train.backend}
+      WT_MODEL_NAME=${train.model_name}
+      WT_MODEL_VERSION=${train.model_version}
+      WT_SPLIT_SEED=${split.seed}
+      WT_TRAIN_RATIO=${split.train_ratio}
+      WT_VAL_RATIO=${split.val_ratio}
+      WT_TEST_RATIO=${split.test_ratio}
+      python scripts/train_model.py
+    deps:
+      - scripts/train_model.py
+      - src/watchtower
+      - data/datasets/${dataset.version}/manifest.json
+      - data/datasets/${dataset.version}/splits.json
+    params:
+      - dataset.version
+      - split.seed
+      - split.train_ratio
+      - split.val_ratio
+      - split.test_ratio
+      - train.backend
+      - train.model_name
+      - train.model_version
+    outs:
+      - models/${train.model_name}-${train.model_version}/model.json
+      - evidence/train.json
+
+  evaluate:
+    desc: Score train/val/test splits and enforce the promotion gate.
+    cmd: >-
+      WT_DATASET_VERSION=${dataset.version}
+      WT_MODEL_NAME=${train.model_name}
+      WT_MODEL_VERSION=${train.model_version}
+      WT_MIN_MAP50=${evaluate.min_map50}
+      WT_MIN_SLICE_RECALL=${evaluate.min_slice_recall}
+      python scripts/evaluate_model.py
+    deps:
+      - scripts/evaluate_model.py
+      - src/watchtower
+      - data/datasets/${dataset.version}/manifest.json
+      - data/datasets/${dataset.version}/splits.json
+      - models/${train.model_name}-${train.model_version}/model.json
+      - evidence/train.json
+    params:
+      - dataset.version
+      - train.model_name
+      - train.model_version
+      - evaluate.min_map50
+      - evaluate.min_slice_recall
+    outs:
+      - evidence/evaluation.json
+      - models/${train.model_name}-${train.model_version}/metrics.json
+    metrics:
+      - evidence/metrics.json:
+          cache: false

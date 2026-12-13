@@ -37,14 +37,17 @@ def main() -> int:
     split_store = SplitStore(settings, storage)
     ds = DatasetStore(settings, storage)
 
-    splits = split_store.get()
+    # The DVC stage depends on the versioned local inputs, so prefer them and
+    # fall back to the curated bucket for ad hoc runs.
+    local_splits = Path("data/datasets") / settings.dataset_version / "splits.json"
+    local_manifest = Path("data/datasets") / settings.dataset_version / "manifest.json"
+    if local_splits.exists():
+        splits = json.loads(local_splits.read_text(encoding="utf-8"))
+    else:
+        splits = split_store.get()
     if splits is None:
-        local = Path("data/datasets") / settings.dataset_version / "splits.json"
-        if local.exists():
-            splits = json.loads(local.read_text(encoding="utf-8"))
-        else:
-            print("error: splits not found; run make split", file=sys.stderr)
-            return 1
+        print("error: splits not found; run make split", file=sys.stderr)
+        return 1
 
     model = train_model(settings, storage, splits)
     model_dir = Path("models") / f"{settings.model_name}-{settings.model_version}"
@@ -52,7 +55,10 @@ def main() -> int:
     model_path = model_dir / "model.json"
     save_model_local(model, model_path)
 
-    manifest = ds.get_manifest() or {}
+    if local_manifest.exists():
+        manifest = json.loads(local_manifest.read_text(encoding="utf-8"))
+    else:
+        manifest = ds.get_manifest() or {}
     val_metrics = evaluate_model(settings, storage, model, splits, split="val")
     params = {
         "model_name": settings.model_name,
@@ -68,8 +74,6 @@ def main() -> int:
         "git_commit": _git_commit(),
     }
     artifacts = [str(model_path)]
-    local_manifest = Path("data/datasets") / settings.dataset_version / "manifest.json"
-    local_splits = Path("data/datasets") / settings.dataset_version / "splits.json"
     if local_manifest.exists():
         artifacts.append(str(local_manifest))
     if local_splits.exists():

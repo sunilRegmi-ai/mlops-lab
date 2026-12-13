@@ -1,0 +1,107 @@
+schema: '2.0'
+stages:
+  train:
+    cmd: WT_DATASET_VERSION=v1 WT_TRAIN_BACKEND=baseline 
+      WT_MODEL_NAME=watchtower-detector WT_MODEL_VERSION=v1 WT_SPLIT_SEED=42 
+      WT_TRAIN_RATIO=0.6 WT_VAL_RATIO=0.2 WT_TEST_RATIO=0.2 python 
+      scripts/train_model.py
+    deps:
+    - path: data/datasets/v1/manifest.json
+      hash: md5
+      md5: 782c308489d4dc2746a204a527a4dad3
+      size: 559
+      isexec: true
+    - path: data/datasets/v1/splits.json
+      hash: md5
+      md5: b0511bd590f1324d29a3300a3cc7d3dc
+      size: 1184
+      isexec: true
+    - path: scripts/train_model.py
+      hash: md5
+      md5: c1f6402bc50f90bafba54f7863eaed24
+      size: 3348
+      isexec: true
+    - path: src/watchtower
+      hash: md5
+      md5: 257f2f2d2028e678157f68135db92d46.dir
+      size: 70201
+      nfiles: 15
+    params:
+      params.yaml:
+        dataset.version: v1
+        split.seed: 42
+        split.test_ratio: 0.2
+        split.train_ratio: 0.6
+        split.val_ratio: 0.2
+        train.backend: baseline
+        train.model_name: watchtower-detector
+        train.model_version: v1
+    outs:
+    - path: evidence/train.json
+      hash: md5
+      md5: 86392afd6cab85cc4c437f348bfa553d
+      size: 1380
+      isexec: true
+    - path: models/watchtower-detector-v1/model.json
+      hash: md5
+      md5: c5afbdd75fdb4c302ad761f423089515
+      size: 367
+      isexec: true
+  evaluate:
+    cmd: WT_DATASET_VERSION=v1 WT_MODEL_NAME=watchtower-detector 
+      WT_MODEL_VERSION=v1 WT_MIN_MAP50=0.5 WT_MIN_SLICE_RECALL=0.5 python 
+      scripts/evaluate_model.py
+    deps:
+    - path: data/datasets/v1/manifest.json
+      hash: md5
+      md5: 782c308489d4dc2746a204a527a4dad3
+      size: 559
+      isexec: true
+    - path: data/datasets/v1/splits.json
+      hash: md5
+      md5: b0511bd590f1324d29a3300a3cc7d3dc
+      size: 1184
+      isexec: true
+    - path: evidence/train.json
+      hash: md5
+      md5: 86392afd6cab85cc4c437f348bfa553d
+      size: 1380
+      isexec: true
+    - path: models/watchtower-detector-v1/model.json
+      hash: md5
+      md5: c5afbdd75fdb4c302ad761f423089515
+      size: 367
+      isexec: true
+    - path: scripts/evaluate_model.py
+      hash: md5
+      md5: 9cf5675abf52333a7cf9359fda5cc3ee
+      size: 2617
+      isexec: true
+    - path: src/watchtower
+      hash: md5
+      md5: 257f2f2d2028e678157f68135db92d46.dir
+      size: 70201
+      nfiles: 15
+    params:
+      params.yaml:
+        dataset.version: v1
+        evaluate.min_map50: 0.5
+        evaluate.min_slice_recall: 0.5
+        train.model_name: watchtower-detector
+        train.model_version: v1
+    outs:
+    - path: evidence/evaluation.json
+      hash: md5
+      md5: 151105c834940618744f7a794ee7b55e
+      size: 2787
+      isexec: true
+    - path: evidence/metrics.json
+      hash: md5
+      md5: 71af502ac6184e0f79bf1a5114178dc6
+      size: 680
+      isexec: true
+    - path: models/watchtower-detector-v1/metrics.json
+      hash: md5
+      md5: 151105c834940618744f7a794ee7b55e
+      size: 2787
+      isexec: true

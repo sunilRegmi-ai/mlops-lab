@@ -8,7 +8,7 @@ export
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up wait down bootstrap seed capture ingest validate manifest split train evaluate register dvc-init dvc-remote dvc-push dvc-pull dvc-status verify test lint fmt clean shell
+.PHONY: help up wait down bootstrap seed capture ingest validate manifest split train evaluate register dvc-init dvc-remote dvc-add dvc-repro dvc-push dvc-pull dvc-status pipeline verify test lint fmt clean shell
 
 help: ## show this help
 	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_.-]+:.*?## / {printf "  \033[1m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -24,7 +24,7 @@ up: .env ## start local cloud (Floci) and app container
 wait: ## block until Floci S3 answers
 	@printf "waiting for floci "
 	@for _ in $$(seq 1 40); do \
-		if $(COMPOSE) exec -T floci curl -sf http://localhost:4566/ >/dev/null 2>&1; then \
+		if $(COMPOSE) exec -T $(APP) python -c "import urllib.request; urllib.request.urlopen('http://floci:4566/', timeout=2)" >/dev/null 2>&1; then \
 			echo "ready"; exit 0; \
 		fi; \
 		printf "."; sleep 2; \
@@ -81,17 +81,16 @@ dvc-push: .env ## push DVC-tracked data/models to S3 remote
 dvc-pull: .env ## pull DVC-tracked data/models from S3 remote
 	$(COMPOSE) run --rm $(APP) bash -lc 'dvc pull -r $${DVC_REMOTE_NAME:-storage}'
 
-dvc-add: .env ## add Lab 03 artifacts to DVC
-	$(COMPOSE) run --rm $(APP) bash -lc 'set -e; dvc add data/datasets/$${WT_DATASET_VERSION:-v1}/manifest.json data/datasets/$${WT_DATASET_VERSION:-v1}/splits.json models/$${WT_MODEL_NAME:-watchtower-detector}-$${WT_MODEL_VERSION:-v1}/model.json; echo "dvc tracked"'
+dvc-add: .env ## version dataset inputs with DVC (model/metrics are pipeline outputs)
+	$(COMPOSE) run --rm $(APP) bash -lc 'set -e; rm -f models/*/*.dvc; dvc add data/datasets/$${WT_DATASET_VERSION:-v1}/manifest.json data/datasets/$${WT_DATASET_VERSION:-v1}/splits.json; echo "dvc tracked dataset inputs"'
 
-dvc-repro: .env ## reproduce DVC pipeline (when dvc.yaml stages are used)
+dvc-repro: .env ## reproduce the DVC pipeline (train -> evaluate) and update dvc.lock
 	$(COMPOSE) run --rm $(APP) bash -lc 'dvc repro'
 
 pipeline: .env ## run Lab 03 end-to-end (after up/bootstrap/seed/ingest)
 	@$(MAKE) --no-print-directory split
-	@$(MAKE) --no-print-directory train
-	@$(MAKE) --no-print-directory evaluate
 	@$(MAKE) --no-print-directory dvc-add
+	@$(MAKE) --no-print-directory dvc-repro
 	@$(MAKE) --no-print-directory dvc-push
 	@$(MAKE) --no-print-directory register
 
