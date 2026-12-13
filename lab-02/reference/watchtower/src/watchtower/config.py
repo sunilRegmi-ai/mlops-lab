@@ -71,6 +71,10 @@ class Settings:
     label_schema_version: int = 1
     allowed_labels: tuple[str, ...] = ("person", "vehicle")
 
+    # Lab 02: local analytical warehouse (ELT target)
+    warehouse_path: str = "data/warehouse/watchtower.duckdb"
+    skip_warehouse: bool = False
+
     # Lab 02: RTSP hybrid ingestion
     source_mode: str = "synthetic"
     rtsp_sources: str = ""
@@ -110,6 +114,8 @@ class Settings:
             sample_frames_per_clip=int(env.get("WT_SAMPLE_FRAMES_PER_CLIP", "3")),
             label_schema_version=int(env.get("WT_LABEL_SCHEMA_VERSION", "1")),
             allowed_labels=allowed or ("person", "vehicle"),
+            warehouse_path=env.get("WT_WAREHOUSE_PATH", "data/warehouse/watchtower.duckdb"),
+            skip_warehouse=env.get("WT_SKIP_WAREHOUSE", "0").lower() in _TRUTHY,
             source_mode=source_mode,
             rtsp_sources=env.get("WT_RTSP_SOURCES", ""),
             rtsp_transport=(env.get("WT_RTSP_TRANSPORT") or "tcp").strip().lower(),

@@ -10,7 +10,7 @@ export PYTHONPATH := src
 
 .DEFAULT_GOAL := help
 
-.PHONY: help up wait down bootstrap seed capture ingest validate manifest verify test lint fmt clean
+.PHONY: help up wait down bootstrap seed capture ingest validate warehouse manifest verify test lint fmt clean
 
 help: ## show this help
 	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_.-]+:.*?## / {printf "  \033[1m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -52,6 +52,9 @@ ingest: .env ## ingest/sample raw clips into curated frames/labels/manifest
 
 validate: .env ## run dataset quality checks and write quality report
 	@$(PY) scripts/validate_dataset.py --output evidence/quality-report.json
+
+warehouse: .env ## ELT curated data into DuckDB and write analytical report
+	@$(PY) scripts/build_warehouse.py --report evidence/warehouse-report.json
 
 manifest: .env ## rebuild dataset manifest from curated objects
 	@$(PY) scripts/build_dataset_manifest.py

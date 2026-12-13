@@ -248,6 +248,46 @@ def check_quality_report(checks: Checks, settings: Settings, storage: Storage) -
     checks.ok("lab02", f"quality report passed ({len(warnings)} warnings)")
 
 
+def check_warehouse(checks: Checks, settings: Settings, manifest: dict | None) -> None:
+    if settings.skip_warehouse:
+        checks.skip("lab02", f"warehouse ({settings.warehouse_path}, WT_SKIP_WAREHOUSE=1)")
+        return
+    db = Path(settings.warehouse_path)
+    if not db.is_file():
+        checks.fail("lab02", f"warehouse missing: {db} (run make warehouse)")
+        return
+    try:
+        import duckdb
+
+        conn = duckdb.connect(str(db), read_only=True)
+        try:
+            frame_count = conn.execute("SELECT count(*) FROM frames").fetchone()[0]
+            manifest_count = conn.execute("SELECT count(*) FROM dataset_manifests").fetchone()[0]
+            manifest_frames = conn.execute("SELECT num_frames FROM dataset_manifests").fetchone()
+        finally:
+            conn.close()
+    except Exception as exc:  # noqa: BLE001 - any DuckDB failure fails the check
+        checks.fail("lab02", f"warehouse unreadable: {type(exc).__name__}: {exc}")
+        return
+    if manifest_frames is None:
+        checks.fail("lab02", "warehouse has no manifest row")
+        return
+    if manifest and manifest_frames[0] != manifest.get("num_frames"):
+        checks.fail(
+            "lab02",
+            f"warehouse stale: {manifest_frames[0]} frames vs "
+            f"manifest {manifest.get('num_frames')}",
+        )
+        return
+    if frame_count != manifest_frames[0]:
+        checks.fail(
+            "lab02",
+            f"warehouse facts {frame_count} != manifest frames {manifest_frames[0]}",
+        )
+        return
+    checks.ok("lab02", f"warehouse {frame_count} frames, {manifest_count} manifest row(s)")
+
+
 def main() -> int:
     load_dotenv()
     settings = Settings.from_env()
@@ -270,6 +310,7 @@ def main() -> int:
     manifest = check_dataset_manifest(checks, store, settings)
     check_curated_objects(checks, store, manifest)
     check_quality_report(checks, settings, storage)
+    check_warehouse(checks, settings, manifest)
 
     if checks.failures:
         print(f"FAIL lab-02 ({checks.failures} check(s) failed)")

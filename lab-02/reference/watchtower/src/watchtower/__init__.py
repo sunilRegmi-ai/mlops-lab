@@ -8,6 +8,7 @@ from .ingestion import build_frame_job, enqueue_clip_jobs, list_raw_clips
 from .sampling import sample_all_clips, sample_clip
 from .storage import Storage
 from .validation import build_quality_report, validate_manifest
+from .warehouse import build_warehouse
 
 __all__ = [
     "Catalog",
@@ -22,6 +23,7 @@ __all__ = [
     "build_manifest",
     "build_quality_report",
     "validate_manifest",
+    "build_warehouse",
     "build_frame_job",
     "enqueue_clip_jobs",
     "list_raw_clips",

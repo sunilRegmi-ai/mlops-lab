@@ -32,6 +32,7 @@ DATA/CATALOG
 DynamoDB wt-cameras: camera metadata, site, status, policy
 DynamoDB wt-events:  event records, camera/time GSI, audit fields
 S3 wt-curated:       sampled frames, labels, manifests, eval slices
+DuckDB warehouse:    analytical projection of curated labels (rebuildable)
 CloudWatch/logs:     service/pipeline logs, audit signals
 ```
 
@@ -46,6 +47,7 @@ CloudWatch/logs:     service/pipeline logs, audit signals
 | Model store | S3 `wt-models` (+ MLflow later) | Lab 01/03/05 | versioned artifacts |
 | Camera catalog | DynamoDB `wt-cameras` | Lab 01 | PK `camera_id` |
 | Event catalog | DynamoDB `wt-events` | Lab 01/04 | PK `event_id`, camera/time GSI |
+| Analytical warehouse | DuckDB `data/warehouse/watchtower.duckdb` | Lab 02 | ELT projection of curated facts; rebuildable, never source of truth |
 | Work queue | SQS `wt-frame-jobs` + DLQ | Lab 01 | maxReceiveCount=5, redrive |
 | Verification | `scripts/verify.py` | Lab 01+ | exit code is evidence |
 

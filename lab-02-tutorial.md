@@ -61,6 +61,7 @@ make seed        # seed cameras; synthetic clips in default mode
 make capture     # RTSP mode only: capture clips/metadata into wt-raw
 make ingest      # sample raw clips into curated frames/labels/manifest
 make validate    # run data quality checks
+make warehouse   # ELT curated facts into DuckDB; run SQL checks
 make verify      # Lab 01 checks + Lab 02 dataset/provenance checks
 make down        # tear down resources and emulator
 ```
@@ -79,6 +80,7 @@ From `lab/docs/architecture/02-data-pipeline.md`:
 | Sampling | Extract/select frames | Sampled frames in `wt-curated` |
 | Labeling workflow | Create/validate labels | Labeled dataset records |
 | Data validation | Schema/stats/quality checks | Quality report, quarantine/fail signals |
+| Analytical warehouse | Load curated facts, transform with SQL | DuckDB file + analytical report |
 | Dataset versioning | Manifest + provenance + license | Versioned dataset in `wt-curated` |
 
 ### Interfaces
@@ -394,18 +396,57 @@ Output a quality report:
 python scripts/validate_dataset.py --output evidence/quality-report.json
 ```
 
-### Step 8 — Extend verify
+### Step 8 — ELT into a local warehouse (DuckDB)
+
+Your curated objects are a **lake**, not a warehouse. Add a small analytical layer so the ETL/ELT distinction is visible in running code:
+
+- **ETL path (already built):** `make ingest` extracts clip metadata, transforms it into frames/labels, and loads curated JSON into `wt-curated`.
+- **ELT path (this step):** load the curated label JSON and manifest **first**, then transform with SQL views in DuckDB.
+
+Create `src/watchtower/warehouse.py` and `scripts/build_warehouse.py`. Load one row per label record into `frames`, one row per dataset version into `dataset_manifests`, and expose SQL views:
+
+```sql
+-- labels per camera and class
+SELECT camera_id, label_class, count(*) AS frames
+FROM frames GROUP BY 1, 2 ORDER BY 1, 2;
+
+-- class share (OLAP window)
+SELECT label_class, count(*) AS frames,
+       round(100.0 * count(*) / sum(count(*)) OVER (), 1) AS pct
+FROM frames GROUP BY 1 ORDER BY pct DESC;
+
+-- manifest vs warehouse facts
+SELECT * FROM v_manifest_vs_facts;
+```
+
+Run it after `make validate`:
+
+```bash
+make warehouse
+# warehouse: db -> data/warehouse/watchtower.duckdb
+# warehouse: frames=15 manifests=1
+# warehouse: manifest and warehouse agree
+```
+
+`data/` is gitignored, and the warehouse is rebuildable from `wt-curated` at any time: S3 stays the lake of record.
+
+> **Exam link (Chapter 2):** a warehouse is schema-on-write and SQL-first; a lake stores raw/curated objects. This lab keeps the lake and adds a disposable warehouse projection — the standard lakehouse split.
+
+### Step 9 — Extend verify
 
 `make verify` should still pass Lab 01 checks, then Lab 02 checks. Add clear labels:
 
 ```text
 [ok] lab01    buckets/tables/queues/round-trips/seed
 [ok] lab02    curated dataset manifest present
-[ok] lab02    quality report passed (0 errors, 2 warnings)
+[ok] lab02    quality report passed (0 warnings)
+[ok] lab02    warehouse 15 frames, 1 manifest row(s)
 PASS lab-02
 ```
 
-### Step 9 — Write docs and evidence
+Set `WT_SKIP_WAREHOUSE=1` only when you intentionally run verify without the analytical layer.
+
+### Step 10 — Write docs and evidence
 
 Create/update:
 
@@ -429,6 +470,9 @@ ingest: .env ## ingest/sample raw data into curated artifacts
 validate: .env ## run dataset quality checks
 	@$(PY) scripts/validate_dataset.py --output evidence/quality-report.json
 
+warehouse: .env ## ELT curated data into DuckDB and write analytical report
+	@$(PY) scripts/build_warehouse.py --report evidence/warehouse-report.json
+
 manifest: .env ## build dataset manifest
 	@$(PY) scripts/build_dataset_manifest.py
 ```
@@ -444,11 +488,12 @@ Update `verify` to run Lab 01 + Lab 02 checks, or split as `verify-lab01` and `v
 - [ ] Raw/curated data layout is documented.
 - [ ] Dataset manifest exists and is versioned.
 - [ ] Quality report exists and is machine-readable.
+- [ ] Warehouse builds: `make warehouse` reports manifest and facts agree.
 - [ ] Provenance/license recorded in dataset card.
 - [ ] No restricted/raw large data committed to Git.
 - [ ] `docs/adr/0002-data-pipeline.md` records trade-offs.
-- [ ] Synthetic default passes: `make down && make up && make bootstrap && make seed && make ingest && make validate && make verify`.
-- [ ] RTSP hybrid (if used): `WT_SOURCE_MODE=rtsp make seed && make capture && make ingest && make validate && make verify` passes with real camera metadata.
+- [ ] Synthetic default passes: `make down && make up && make bootstrap && make seed && make ingest && make validate && make warehouse && make verify`.
+- [ ] RTSP hybrid (if used): `WT_SOURCE_MODE=rtsp make seed && make capture && make ingest && make validate && make warehouse && make verify` passes with real camera metadata.
 
 ---
 
