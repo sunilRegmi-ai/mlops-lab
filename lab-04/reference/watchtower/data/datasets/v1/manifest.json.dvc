@@ -1,0 +1,6 @@
+outs:
+- md5: beb736187a4d19d02538d0df2763f2d9
+  size: 559
+  isexec: true
+  hash: md5
+  path: manifest.json

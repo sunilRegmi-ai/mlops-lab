@@ -1,0 +1,42 @@
+{
+  "accuracy": 1.0,
+  "macro_recall": 1.0,
+  "num_examples": 6,
+  "per_camera": {
+    "cam-lb-01": {
+      "correct": 3,
+      "recall_proxy": 1.0,
+      "total": 3
+    },
+    "cam-park-01": {
+      "correct": 3,
+      "recall_proxy": 1.0,
+      "total": 3
+    }
+  },
+  "per_class": {
+    "person": {
+      "correct": 3,
+      "recall_proxy": 1.0,
+      "total": 3
+    },
+    "vehicle": {
+      "correct": 3,
+      "recall_proxy": 1.0,
+      "total": 3
+    }
+  },
+  "per_day_night": {
+    "day": {
+      "correct": 3,
+      "recall_proxy": 1.0,
+      "total": 3
+    },
+    "night": {
+      "correct": 3,
+      "recall_proxy": 1.0,
+      "total": 3
+    }
+  },
+  "split": "test"
+}

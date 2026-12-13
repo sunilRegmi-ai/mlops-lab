@@ -1,0 +1,15 @@
+{
+  "latency_ms": {
+    "max": 6.552,
+    "mean": 4.944,
+    "min": 4.174,
+    "p50": 4.903,
+    "p95": 5.717
+  },
+  "model_hash": "sha256:bf22c4534abf9694c2d0e9a7b0cc7bc73b7f1b296627d0ddaf16f3650dca59f2",
+  "model_name": "watchtower-detector",
+  "model_version": "v1",
+  "num_requests": 50,
+  "throughput_rps": 202.174,
+  "total_seconds": 0.2473
+}

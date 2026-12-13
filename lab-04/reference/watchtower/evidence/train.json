@@ -1,0 +1,62 @@
+{
+  "model": {
+    "backend": "baseline",
+    "classes": [
+      "person",
+      "vehicle"
+    ],
+    "dataset_version": "v1",
+    "name": "watchtower-detector",
+    "trained_at": "2026-12-13T16:37:10+00:00",
+    "type": "baseline-centroid",
+    "version": "v1"
+  },
+  "model_hash": "bf22c4534abf9694c2d0e9a7b0cc7bc73b7f1b296627d0ddaf16f3650dca59f2",
+  "model_path": "models/watchtower-detector-v1/model.json",
+  "params": {
+    "backend": "baseline",
+    "dataset_version": "v1",
+    "git_commit": "unknown",
+    "manifest_created_at": "2026-12-13T16:36:32+00:00",
+    "model_name": "watchtower-detector",
+    "model_version": "v1",
+    "num_clips": 5,
+    "split_seed": 42,
+    "test_ratio": 0.2,
+    "train_ratio": 0.6,
+    "val_ratio": 0.2
+  },
+  "run_id": "c494f3e8b22c407f8b07590c140abc60",
+  "val_metrics": {
+    "accuracy": 1.0,
+    "macro_recall": 1.0,
+    "num_examples": 3,
+    "per_camera": {
+      "cam-ent-01": {
+        "correct": 3,
+        "recall_proxy": 1.0,
+        "total": 3
+      }
+    },
+    "per_class": {
+      "person": {
+        "correct": 2,
+        "recall_proxy": 1.0,
+        "total": 2
+      },
+      "vehicle": {
+        "correct": 1,
+        "recall_proxy": 1.0,
+        "total": 1
+      }
+    },
+    "per_day_night": {
+      "day": {
+        "correct": 3,
+        "recall_proxy": 1.0,
+        "total": 3
+      }
+    },
+    "split": "val"
+  }
+}

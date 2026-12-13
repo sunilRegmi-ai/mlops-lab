@@ -1,0 +1,160 @@
+{
+  "avg_ms": 4.869,
+  "model_hash": "sha256:bf22c4534abf9694c2d0e9a7b0cc7bc73b7f1b296627d0ddaf16f3650dca59f2",
+  "model_name": "watchtower-detector",
+  "model_version": "v1",
+  "num_frames": 15,
+  "predictions": [
+    {
+      "backend": "baseline",
+      "class": "person",
+      "frame_key": "frames/cam-ent-01/clip-0003_frame_001.ppm",
+      "rgb": [
+        255,
+        0,
+        0
+      ]
+    },
+    {
+      "backend": "baseline",
+      "class": "vehicle",
+      "frame_key": "frames/cam-ent-01/clip-0003_frame_002.ppm",
+      "rgb": [
+        0,
+        0,
+        255
+      ]
+    },
+    {
+      "backend": "baseline",
+      "class": "person",
+      "frame_key": "frames/cam-ent-01/clip-0003_frame_003.ppm",
+      "rgb": [
+        255,
+        0,
+        0
+      ]
+    },
+    {
+      "backend": "baseline",
+      "class": "vehicle",
+      "frame_key": "frames/cam-ent-01/clip-0004_frame_001.ppm",
+      "rgb": [
+        0,
+        0,
+        255
+      ]
+    },
+    {
+      "backend": "baseline",
+      "class": "person",
+      "frame_key": "frames/cam-ent-01/clip-0004_frame_002.ppm",
+      "rgb": [
+        255,
+        0,
+        0
+      ]
+    },
+    {
+      "backend": "baseline",
+      "class": "vehicle",
+      "frame_key": "frames/cam-ent-01/clip-0004_frame_003.ppm",
+      "rgb": [
+        0,
+        0,
+        255
+      ]
+    },
+    {
+      "backend": "baseline",
+      "class": "vehicle",
+      "frame_key": "frames/cam-lb-01/clip-0001_frame_001.ppm",
+      "rgb": [
+        0,
+        0,
+        255
+      ]
+    },
+    {
+      "backend": "baseline",
+      "class": "person",
+      "frame_key": "frames/cam-lb-01/clip-0001_frame_002.ppm",
+      "rgb": [
+        255,
+        0,
+        0
+      ]
+    },
+    {
+      "backend": "baseline",
+      "class": "vehicle",
+      "frame_key": "frames/cam-lb-01/clip-0001_frame_003.ppm",
+      "rgb": [
+        0,
+        0,
+        255
+      ]
+    },
+    {
+      "backend": "baseline",
+      "class": "person",
+      "frame_key": "frames/cam-lb-01/clip-0002_frame_001.ppm",
+      "rgb": [
+        255,
+        0,
+        0
+      ]
+    },
+    {
+      "backend": "baseline",
+      "class": "vehicle",
+      "frame_key": "frames/cam-lb-01/clip-0002_frame_002.ppm",
+      "rgb": [
+        0,
+        0,
+        255
+      ]
+    },
+    {
+      "backend": "baseline",
+      "class": "person",
+      "frame_key": "frames/cam-lb-01/clip-0002_frame_003.ppm",
+      "rgb": [
+        255,
+        0,
+        0
+      ]
+    },
+    {
+      "backend": "baseline",
+      "class": "vehicle",
+      "frame_key": "frames/cam-park-01/clip-0005_frame_001.ppm",
+      "rgb": [
+        0,
+        0,
+        255
+      ]
+    },
+    {
+      "backend": "baseline",
+      "class": "person",
+      "frame_key": "frames/cam-park-01/clip-0005_frame_002.ppm",
+      "rgb": [
+        255,
+        0,
+        0
+      ]
+    },
+    {
+      "backend": "baseline",
+      "class": "vehicle",
+      "frame_key": "frames/cam-park-01/clip-0005_frame_003.ppm",
+      "rgb": [
+        0,
+        0,
+        255
+      ]
+    }
+  ],
+  "total_ms": 73.031
+}

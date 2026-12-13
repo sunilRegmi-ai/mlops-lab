@@ -1,0 +1,6 @@
+outs:
+- md5: b0511bd590f1324d29a3300a3cc7d3dc
+  size: 1184
+  isexec: true
+  hash: md5
+  path: splits.json

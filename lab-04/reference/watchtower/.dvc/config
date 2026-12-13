@@ -1,0 +1,11 @@
+[core]
+    no_scm = True
+    remote = storage
+    analytics = false
+    autostage = false
+['remote "storage"']
+    url = s3://wt-dvc/watchtower
+    endpointurl = http://floci:4566
+    use_ssl = false
+    access_key_id = test
+    secret_access_key = test

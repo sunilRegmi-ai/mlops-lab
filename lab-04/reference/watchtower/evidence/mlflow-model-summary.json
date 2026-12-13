@@ -1,0 +1,24 @@
+{
+  "backend": "baseline",
+  "centroids": {
+    "person": [
+      255.0,
+      0.0,
+      0.0
+    ],
+    "vehicle": [
+      0.0,
+      0.0,
+      255.0
+    ]
+  },
+  "classes": [
+    "person",
+    "vehicle"
+  ],
+  "dataset_version": "v1",
+  "name": "watchtower-detector",
+  "trained_at": "2026-12-13T16:37:10+00:00",
+  "type": "baseline-centroid",
+  "version": "v1"
+}

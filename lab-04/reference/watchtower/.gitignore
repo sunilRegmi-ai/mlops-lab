@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+mlruns/
+.dvc/cache/
+.dvc/tmp/
+data/raw/rtsp/
+data/curated/
+models/
+evidence/*.tmp
+.DS_Store

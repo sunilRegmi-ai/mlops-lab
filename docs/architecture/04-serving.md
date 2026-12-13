@@ -1,30 +1,31 @@
-# Lab 04 Subarchitecture — Deployment and Serving (Planned)
+# Lab 04 Subarchitecture — Model Deployment and Serving
 
 ## Status
 
 - **Lab:** 04 — Model Deployment and Serving
-- **State:** planned
-- **Depends on:** Lab 01 platform, Lab 03 model artifact
+- **State:** reference implemented (Docker-based)
+- **Depends on:** Lab 03 promoted model + registry
 
 ## Goal
 
-Serve detections in batch and real-time modes with measurable latency/throughput and reliability controls.
+Serve the promoted model through batch and real-time interfaces with hash verification and latency evidence.
 
-## Planned Components
+## Components
 
-| Component | Planned tech | Output |
+| Component | Tech | Output |
 |---|---|---|
-| Batch scorer | Python job/container | batch event outputs |
-| Real-time API | FastAPI/Uvicorn or equivalent | inference endpoint |
-| Event writer | DynamoDB/SQS adapters | event records and downstream notifications |
-| Benchmark | load/latency script | latency/throughput report |
+| Model pull | registry + DVC/MinIO + S3 fallback | verified local model |
+| Batch scoring | Python script | `evidence/batch-score.json` |
+| Real-time API | stdlib HTTP server | `/health`, `/model`, `/predict` |
+| Benchmark | Python script | `evidence/benchmark.json` (p50/p95/rps) |
 
 ## Interfaces
 
-- **Input:** model from `wt-models`, frames/jobs from `wt-raw`/`wt-frame-jobs`.
-- **Output:** events in `wt-events`, alerts/jobs downstream.
-- **Downstream:** Lab 05 CI/CD; Lab 06 monitoring/SLOs.
+- **Input:** production registry entry in `wt-models`, model artifact, curated frames.
+- **Output:** prediction responses, batch/benchmark evidence.
+- **Downstream:** Lab 05 automates retrain/build/deploy; Lab 06 monitors latency/drift.
 
-## Acceptance Evidence (target)
+## Acceptance Evidence
 
-- Latency/throughput benchmark under budget; service health checks.
+- `make verify` → `PASS lab-04`
+- Prediction + benchmark evidence produced for promoted model hash

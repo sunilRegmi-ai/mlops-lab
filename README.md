@@ -8,6 +8,10 @@ single CCTV surveillance platform called **WatchTower**, one chapter at a time, 
 - Lab 01 reference solution: [`lab-01/reference/watchtower/README.md`](lab-01/reference/watchtower/README.md)
 - Lab 02 tutorial: [`lab-02-tutorial.md`](lab-02-tutorial.md)
 - Lab 02 reference solution: [`lab-02/reference/watchtower/README.md`](lab-02/reference/watchtower/README.md)
+- Lab 03 tutorial: [`lab-03-tutorial.md`](lab-03-tutorial.md)
+- Lab 03 reference solution: [`lab-03/reference/watchtower/README.md`](lab-03/reference/watchtower/README.md)
+- Lab 04 tutorial: [`lab-04-tutorial.md`](lab-04-tutorial.md)
+- Lab 04 reference solution: [`lab-04/reference/watchtower/README.md`](lab-04/reference/watchtower/README.md)
 
 ## The scenario
 
@@ -52,9 +56,11 @@ and gets a green result without asking anything.
 | --- | --- |
 | Docker + Compose v2 | Runs the emulator and, from Lab 04, your services |
 | [Floci](https://github.com/floci-io/floci) | Local AWS emulator on `http://localhost:4566` (S3, SQS, DynamoDB, Kinesis, Lambda, CloudWatch, ECR, CodeBuild) |
+| MinIO (Lab 03+) | S3-compatible DVC remote on `http://localhost:9000` (data/model lineage) |
 | AWS CLI v2 / boto3 | Same API calls as production, pointed at the emulator |
 | Python 3.11 | Adapters, seed and verification scripts |
 | Make | The stable interface for every lab |
+| DVC (Lab 03+) | Dataset/model versioning and hash-pinned lineage |
 | MLflow (Lab 03+) | Experiment tracking and model registry |
 | YOLOv8n (Lab 03+) | Detector fine-tuning on a single GPU |
 | Prometheus + Grafana (Lab 06+) | Metrics, dashboards, alerts |
@@ -83,10 +89,12 @@ generator, which produces the same directory and label layout.
 
 ## Reference solutions
 
-Each lab ships a complete reference implementation under `labs/lab-XX/reference/`. Lab 01 and Lab 02
-are included here; later labs add theirs as the course runs. It is the expected end state, used for
-instructor demos and for unblocking groups. It is not a substitute for the lab: the ADR and the
-evidence are still the student's work.
+Each lab ships a complete reference implementation under `lab-XX/reference/`. Labs 01–04 are included
+here; later labs add theirs as the course runs. It is the expected end state, used for instructor
+demos and for unblocking groups. It is not a substitute for the lab: the ADR and the evidence are
+still the student's work.
+
+Labs 03–04 are **Docker-based** (Floci + MinIO + app container) so students do not need local Python/DVC/MLflow installs.
 
 Reference solutions are intentionally small and dependency-light. Where a real product would use a
 managed service, the reference uses the emulator equivalent so the whole thing runs offline.
